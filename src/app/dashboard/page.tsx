@@ -29,10 +29,12 @@ export default function Dashboard() {
       messageQueue.clearQueue();
       const clearPayload = { at: Date.now() };
       // ส่ง event clear ไปยังทุก channel เพื่อให้ทุกหน้าล้าง local cache ด้วย
-      await Promise.all([
-        ably.channels.get('messages-left').publish('clear', clearPayload),
-        ably.channels.get('messages-right').publish('clear', clearPayload)
-      ]);
+      if (ably) {
+        await Promise.all([
+          ably.channels.get('messages-left').publish('clear', clearPayload),
+          ably.channels.get('messages-right').publish('clear', clearPayload)
+        ]);
+      }
     } catch (error) {
       console.error('Clear failed', error);
     }

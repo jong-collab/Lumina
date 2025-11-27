@@ -53,6 +53,7 @@ export default function Home() {
       setName('');
       setColor('#ffffff');
     } catch (error) {
+      console.error('Failed to submit message', error);
     } finally {
       setIsSubmitting(false);
     }

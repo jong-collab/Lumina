@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import ably from '@/lib/ably';
 import { messageQueue } from '@/lib/ably';
@@ -32,8 +33,8 @@ export default function Dashboard() {
         ably.channels.get('messages-left').publish('clear', clearPayload),
         ably.channels.get('messages-right').publish('clear', clearPayload)
       ]);
-    } catch (e) {
-      // console.error('Clear failed', e);
+    } catch (error) {
+      console.error('Clear failed', error);
     }
   };
 
@@ -157,12 +158,12 @@ export default function Dashboard() {
 
         {/* Navigation */}
         <div className="mt-8 flex gap-4 justify-center">
-          <a
+          <Link
             href="/"
             className="px-6 py-3 bg-gradient-to-r from-red-500 to-blue-500 text-white font-semibold rounded-lg hover:from-red-600 hover:to-blue-600 transition-all duration-300"
           >
             กลับไปหน้าหลัก
-          </a>
+          </Link>
           <a
             href="/left-screen"
             target="_blank"

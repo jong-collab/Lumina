@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { messageQueue } from '@/lib/ably';
+import { messageQueue, type Message } from '@/lib/ably';
 
 export async function POST(req: NextRequest) {
   try {
@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
     const delayMs = Math.max(0, Math.min(2000, Number(delayParam) || 0));
 
     const now = Date.now();
-    const pending: Promise<any>[] = [];
+    const pending: Promise<Message>[] = [];
     for (let i = 0; i < count; i++) {
       const send = messageQueue.addMessage({
         name: 'Anonymous',
@@ -30,7 +30,8 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({ ok: true, count, prefix, delayMs });
-  } catch (e: any) {
-    return NextResponse.json({ ok: false, error: e?.message || 'unknown' }, { status: 500 });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'unknown';
+    return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }
 }

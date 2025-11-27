@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import ably, { Message } from '@/lib/ably';
+import ably, { Message, type AblyMessageEvent, type AblyConnectionStateChange } from '@/lib/ably';
 
 export function useAblyChannel(channelName: string) {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -10,13 +10,18 @@ export function useAblyChannel(channelName: string) {
 
   const buildKey = (m: Message) => `${m.id}-${m.timestamp}`;
 
+  const realtime = ably;
+
   useEffect(() => {
-    const channel = ably.channels.get(channelName);
+    if (!realtime) {
+      return;
+    }
+    const channel = realtime.channels.get(channelName);
     // use Ably only; no localStorage caching
     let lastClearCutoffRef = 0;
     
     // Listen for new messages
-    const handleMessage = (message: any) => {
+    const handleMessage = (message: AblyMessageEvent) => {
       if (message.name === 'message') {
         const incoming: Message = message.data;
         const key = buildKey(incoming);
@@ -32,7 +37,7 @@ export function useAblyChannel(channelName: string) {
     };
 
     // Connection state
-    const handleConnectionStateChange = (stateChange: any) => {
+    const handleConnectionStateChange = (stateChange: AblyConnectionStateChange) => {
       setIsConnected(stateChange.current === 'connected');
     };
 
@@ -57,7 +62,7 @@ export function useAblyChannel(channelName: string) {
 
         const items: Message[] = [];
         // Process messages newer than cutoff
-        history.items.reverse().forEach((msg: any) => {
+        history.items.reverse().forEach((msg: AblyMessageEvent) => {
           if (msg.name === 'message' && msg.data) {
             const m = msg.data as Message;
             const key = buildKey(m);
@@ -75,7 +80,7 @@ export function useAblyChannel(channelName: string) {
           setMessages(prev => [...prev, ...items]);
         }
         // Fallback: if nothing from Ably, try server in-memory history
-        if (!items.length && (messages.length === 0)) {
+        if (!items.length && seenKeysRef.current.size === 0) {
           try {
             const res = await fetch('/api/history', { cache: 'no-store' });
             if (res.ok) {
@@ -99,25 +104,27 @@ export function useAblyChannel(channelName: string) {
     // Subscribe to events explicitly
     channel.subscribe('message', handleMessage);
     channel.subscribe('clear', handleMessage);
-    ably.connection.on(handleConnectionStateChange);
+    realtime.connection.on(handleConnectionStateChange);
 
     // Cleanup
     return () => {
       channel.unsubscribe('message', handleMessage);
       channel.unsubscribe('clear', handleMessage);
-      ably.connection.off(handleConnectionStateChange);
+      realtime.connection.off(handleConnectionStateChange);
     };
-  }, [channelName]);
+  }, [channelName, realtime]);
 
   return { messages, isConnected };
 }
 
 export function useAblyPublish() {
-  const publishMessage = async (channelName: string, message: any) => {
+  const publishMessage = async (channelName: string, message: Message) => {
+    if (!ably) return;
     try {
       const channel = ably.channels.get(channelName);
       await channel.publish('message', message);
     } catch (error) {
+      console.error('Error publishing Ably message:', error);
     }
   };
 

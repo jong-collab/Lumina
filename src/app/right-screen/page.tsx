@@ -8,24 +8,20 @@ import { Message } from '@/lib/ably';
 const NUM_LANES = 8; // จำนวนบรรทัดที่ต้องการ
 
 export default function RightScreen() {
-  const { messages, isConnected } = useAblyChannel('messages-right');
-  const [laneMessages, setLaneMessages] = useState<Message[][]>([]);
-
-  // เริ่มต้นด้วย array ว่างสำหรับแต่ละเลน
-  useEffect(() => {
-    if (laneMessages.length === 0) {
-      setLaneMessages(Array(NUM_LANES).fill(null).map(() => []));
-    }
-  }, [laneMessages.length]);
+  const { messages } = useAblyChannel('messages-right');
+  const [laneMessages, setLaneMessages] = useState<Message[][]>(() =>
+    Array.from({ length: NUM_LANES }, () => [])
+  );
+  const assignedCount = laneMessages.reduce((total, lane) => total + lane.length, 0);
 
   useEffect(() => {
-    if (messages.length > 0) {
+    if (messages.length > assignedCount) {
       // เพิ่มข้อความใหม่เข้าไปในคิว
-      const newMessages = messages.slice(laneMessages.flat().length);
+      const newMessages = messages.slice(assignedCount);
       if (newMessages.length > 0) {
         setLaneMessages(prev => {
           // ให้ครบ NUM_LANES และ clone
-          const lanes: Message[][] = Array.from({ length: NUM_LANES }, (_ , i) => [...(prev[i] ?? [])]);
+          const lanes: Message[][] = Array.from({ length: NUM_LANES }, (_, i) => [...(prev[i] ?? [])]);
           const pickLeastLoadedLane = () => {
             let minLen = Infinity;
             let candidates: number[] = [];
@@ -46,7 +42,7 @@ export default function RightScreen() {
         });
       }
     }
-  }, [messages, laneMessages.flat().length]);
+  }, [messages, assignedCount]);
 
   return (
     <div className="min-h-screen overflow-hidden relative bg-black">
@@ -72,7 +68,7 @@ export default function RightScreen() {
                       <div className="text-blue text-sm font-medium mb-1">
                         {message.name}
                       </div>
-                      <div className="text-lg font-semibold whitespace-nowrap" style={{ color: (message as any).color || '#ffffff' }}>
+                      <div className="text-lg font-semibold whitespace-nowrap" style={{ color: message.color || '#ffffff' }}>
                         {message.text}
                       </div>
                     </div>

@@ -1,4 +1,5 @@
 import Ably from 'ably';
+import type { ConnectionStateChange as AblySdkConnectionStateChange, Message as AblySdkMessage } from 'ably';
 
 // Ably client configuration (Realtime for browser, REST for server)
 const ablyApiKey = process.env.NEXT_PUBLIC_ABLY_API_KEY;
@@ -17,7 +18,7 @@ const ablyRealtime = !isServer
 const ablyRest = new Ably.Rest({ key: ablyApiKey || 'xVLyHw.C2h8YA:demo-key' });
 
 // default export remains for browser consumers (hooks)
-export default ablyRealtime as any;
+export default ablyRealtime;
 
 // Message types
 export interface Message {
@@ -28,6 +29,9 @@ export interface Message {
   screen: 'left' | 'right';
   color?: string;
 }
+
+export type AblyMessageEvent = AblySdkMessage;
+export type AblyConnectionStateChange = AblySdkConnectionStateChange;
 
 // Message queue management
 export class MessageQueue {
@@ -82,7 +86,7 @@ export class MessageQueue {
         // Ensure realtime is connected before publishing from the browser
         if (ablyRealtime?.connection.state !== 'connected') {
           await new Promise<void>((resolve, reject) => {
-            const onChange = (stateChange: any) => {
+            const onChange = (stateChange: AblySdkConnectionStateChange) => {
               if (stateChange.current === 'connected') {
                 ablyRealtime?.connection.off(onChange);
                 resolve();
@@ -102,8 +106,8 @@ export class MessageQueue {
         const ch = ablyRealtime!.channels.get(channelName);
         await ch.publish('message', message);
       }
-    } catch (error) {
-      // console.error('Error publishing message:', error);
+    } catch {
+      // logger intentionally silent
     }
   }
 
